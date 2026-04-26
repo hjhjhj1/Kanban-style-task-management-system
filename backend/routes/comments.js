@@ -19,11 +19,6 @@ router.get('/task/:taskId', (req, res) => {
       return res.status(404).json({ error: '任务不存在' });
     }
 
-    const board = findBoardById(task.boardId);
-    if (!board || board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权访问此任务的评论' });
-    }
-
     const comments = getCommentsByTask(req.params.taskId);
     res.json(comments);
   } catch (error) {
@@ -37,16 +32,6 @@ router.get('/:id', (req, res) => {
     const comment = findCommentById(req.params.id);
     if (!comment) {
       return res.status(404).json({ error: '评论不存在' });
-    }
-
-    const task = findTaskById(comment.taskId);
-    if (!task) {
-      return res.status(404).json({ error: '任务不存在' });
-    }
-
-    const board = findBoardById(task.boardId);
-    if (!board || board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权访问此评论' });
     }
 
     res.json(comment);
@@ -67,11 +52,6 @@ router.post('/', (req, res) => {
     const task = findTaskById(taskId);
     if (!task) {
       return res.status(404).json({ error: '任务不存在' });
-    }
-
-    const board = findBoardById(task.boardId);
-    if (!board || board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权在此任务添加评论' });
     }
 
     const newComment = {

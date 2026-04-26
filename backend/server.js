@@ -26,6 +26,25 @@ app.use('/api/comments', authenticateToken, commentRoutes);
 
 const clients = new Map();
 
+function broadcastToBoard(boardId, data, excludeWs = null) {
+  wss.clients.forEach((client) => {
+    if (client !== excludeWs && client.readyState === WebSocket.OPEN) {
+      const clientData = clients.get(client);
+      if (clientData && clientData.boardId === boardId) {
+        client.send(JSON.stringify(data));
+      }
+    }
+  });
+}
+
+function broadcastToAll(data, excludeWs = null) {
+  wss.clients.forEach((client) => {
+    if (client !== excludeWs && client.readyState === WebSocket.OPEN) {
+      client.send(JSON.stringify(data));
+    }
+  });
+}
+
 wss.on('connection', (ws) => {
   console.log('新的 WebSocket 连接');
 
@@ -51,15 +70,15 @@ wss.on('connection', (ws) => {
       } else if (data.type === 'task-update' || data.type === 'task-create' || data.type === 'task-delete' || data.type === 'column-update') {
         const clientData = clients.get(ws);
         if (clientData && clientData.boardId) {
-          wss.clients.forEach((client) => {
-            if (client !== ws && client.readyState === WebSocket.OPEN) {
-              const otherClientData = clients.get(client);
-              if (otherClientData && otherClientData.boardId === clientData.boardId) {
-                client.send(JSON.stringify(data));
-              }
-            }
-          });
+          broadcastToBoard(clientData.boardId, data, ws);
         }
+      } else if (data.type === 'comment-create' || data.type === 'comment-update' || data.type === 'comment-delete') {
+        const clientData = clients.get(ws);
+        if (clientData && clientData.boardId) {
+          broadcastToBoard(clientData.boardId, data, ws);
+        }
+      } else if (data.type === 'board-create' || data.type === 'board-delete' || data.type === 'board-update') {
+        broadcastToAll(data, ws);
       }
     } catch (error) {
       console.error('WebSocket 消息处理错误:', error);

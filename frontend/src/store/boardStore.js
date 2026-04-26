@@ -24,11 +24,13 @@ const useBoardStore = create((set, get) => ({
     set({ loading: true, error: null });
     try {
       const response = await boardApi.create(data);
+      const newBoard = response.data;
       set((state) => ({
-        boards: [...state.boards, response.data],
+        boards: [...state.boards, newBoard],
         loading: false
       }));
-      return response.data;
+      webSocketService.sendBoardCreate(newBoard);
+      return newBoard;
     } catch (error) {
       set({ error: error.response?.data?.error || '创建看板失败', loading: false });
       return null;
@@ -43,6 +45,7 @@ const useBoardStore = create((set, get) => ({
         boards: state.boards.filter((b) => b.id !== boardId),
         loading: false
       }));
+      webSocketService.sendBoardDelete(boardId);
       return true;
     } catch (error) {
       set({ error: error.response?.data?.error || '删除看板失败', loading: false });
@@ -164,6 +167,7 @@ const useBoardStore = create((set, get) => ({
           ]
         }
       }));
+      webSocketService.sendCommentCreate(newComment);
       return newComment;
     } catch (error) {
       set({ error: error.response?.data?.error || '创建评论失败' });
@@ -183,6 +187,7 @@ const useBoardStore = create((set, get) => ({
           )
         }
       }));
+      webSocketService.sendCommentUpdate(updatedComment);
       return updatedComment;
     } catch (error) {
       set({ error: error.response?.data?.error || '更新评论失败' });
@@ -199,6 +204,7 @@ const useBoardStore = create((set, get) => ({
           [taskId]: state.comments[taskId]?.filter((c) => c.id !== commentId)
         }
       }));
+      webSocketService.sendCommentDelete(commentId, taskId);
       return true;
     } catch (error) {
       set({ error: error.response?.data?.error || '删除评论失败' });
@@ -232,6 +238,59 @@ const useBoardStore = create((set, get) => ({
         ...state.currentBoard,
         columns
       } : null
+    }));
+  },
+
+  handleRemoteBoardCreate: (board) => {
+    set((state) => ({
+      boards: [...state.boards, board]
+    }));
+  },
+
+  handleRemoteBoardDelete: (boardId) => {
+    set((state) => ({
+      boards: state.boards.filter((b) => b.id !== boardId)
+    }));
+  },
+
+  handleRemoteBoardUpdate: (board) => {
+    set((state) => ({
+      boards: state.boards.map((b) =>
+        b.id === board.id ? board : b
+      ),
+      currentBoard: state.currentBoard?.id === board.id ? board : state.currentBoard
+    }));
+  },
+
+  handleRemoteCommentCreate: (comment) => {
+    set((state) => ({
+      comments: {
+        ...state.comments,
+        [comment.taskId]: [
+          ...(state.comments[comment.taskId] || []),
+          comment
+        ]
+      }
+    }));
+  },
+
+  handleRemoteCommentUpdate: (comment) => {
+    set((state) => ({
+      comments: {
+        ...state.comments,
+        [comment.taskId]: state.comments[comment.taskId]?.map(
+          (c) => (c.id === comment.id ? comment : c)
+        )
+      }
+    }));
+  },
+
+  handleRemoteCommentDelete: (commentId, taskId) => {
+    set((state) => ({
+      comments: {
+        ...state.comments,
+        [taskId]: state.comments[taskId]?.filter((c) => c.id !== commentId)
+      }
     }));
   },
 

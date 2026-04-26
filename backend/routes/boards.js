@@ -1,19 +1,27 @@
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
 const {
-  getBoardsByUser,
+  getBoards,
   findBoardById,
   createBoard,
   updateBoard,
-  deleteBoard
+  deleteBoard,
+  findUserById
 } = require('../utils/dataStore');
 
 const router = express.Router();
 
 router.get('/', (req, res) => {
   try {
-    const boards = getBoardsByUser(req.user.id);
-    res.json(boards);
+    const boards = getBoards();
+    const boardsWithCreator = boards.map(board => {
+      const creator = findUserById(board.userId);
+      return {
+        ...board,
+        creatorName: creator?.username || '未知用户'
+      };
+    });
+    res.json(boardsWithCreator);
   } catch (error) {
     console.error('获取看板列表错误:', error);
     res.status(500).json({ error: '服务器内部错误' });
@@ -27,11 +35,11 @@ router.get('/:id', (req, res) => {
       return res.status(404).json({ error: '看板不存在' });
     }
 
-    if (board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权访问此看板' });
-    }
-
-    res.json(board);
+    const creator = findUserById(board.userId);
+    res.json({
+      ...board,
+      creatorName: creator?.username || '未知用户'
+    });
   } catch (error) {
     console.error('获取看板详情错误:', error);
     res.status(500).json({ error: '服务器内部错误' });
@@ -49,6 +57,7 @@ router.post('/', (req, res) => {
     const newBoard = {
       id: uuidv4(),
       userId: req.user.id,
+      creatorName: req.user.username,
       title,
       description: description || '',
       columns: [
@@ -75,10 +84,6 @@ router.put('/:id', (req, res) => {
       return res.status(404).json({ error: '看板不存在' });
     }
 
-    if (board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权修改此看板' });
-    }
-
     const { title, description, columns } = req.body;
     const updates = {
       updatedAt: new Date().toISOString()
@@ -101,10 +106,6 @@ router.delete('/:id', (req, res) => {
     const board = findBoardById(req.params.id);
     if (!board) {
       return res.status(404).json({ error: '看板不存在' });
-    }
-
-    if (board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权删除此看板' });
     }
 
     const deleted = deleteBoard(req.params.id);
