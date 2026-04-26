@@ -1,0 +1,21 @@
+{
+  "name": "kanban-task-management",
+  "version": "1.0.0",
+  "description": "看板式任务管理系统",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=backend",
+    "start": "npm run start --workspace=backend",
+    "frontend": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=frontend",
+    "install:all": "npm install",
+    "dev:all": "concurrently \"npm run dev\" \"npm run frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
