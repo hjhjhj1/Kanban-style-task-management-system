@@ -126,6 +126,49 @@ class WebSocketService {
     });
   }
 
+  sendBoardCreate(board) {
+    this.send({
+      type: 'board-create',
+      board
+    });
+  }
+
+  sendBoardDelete(boardId) {
+    this.send({
+      type: 'board-delete',
+      boardId
+    });
+  }
+
+  sendBoardUpdate(board) {
+    this.send({
+      type: 'board-update',
+      board
+    });
+  }
+
+  sendCommentCreate(comment) {
+    this.send({
+      type: 'comment-create',
+      comment
+    });
+  }
+
+  sendCommentUpdate(comment) {
+    this.send({
+      type: 'comment-update',
+      comment
+    });
+  }
+
+  sendCommentDelete(commentId, taskId) {
+    this.send({
+      type: 'comment-delete',
+      commentId,
+      taskId
+    });
+  }
+
   on(event, callback) {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, []);

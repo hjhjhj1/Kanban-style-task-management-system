@@ -282,6 +282,12 @@
   font-size: 0.85rem;
 }
 
+.board-creator {
+  color: #667eea;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+
 .empty-state {
   text-align: center;
   padding: 60px 20px;

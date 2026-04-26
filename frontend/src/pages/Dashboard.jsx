@@ -2,10 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import useBoardStore from '../store/boardStore';
+import webSocketService from '../services/websocket';
 
 function Dashboard() {
   const { user, logout } = useAuth();
-  const { boards, fetchBoards, createBoard, deleteBoard, loading } = useBoardStore();
+  const { 
+    boards, 
+    fetchBoards, 
+    createBoard, 
+    deleteBoard, 
+    loading,
+    handleRemoteBoardCreate,
+    handleRemoteBoardDelete,
+    handleRemoteBoardUpdate
+  } = useBoardStore();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newBoardTitle, setNewBoardTitle] = useState('');
   const [newBoardDescription, setNewBoardDescription] = useState('');
@@ -14,7 +24,31 @@ function Dashboard() {
 
   useEffect(() => {
     fetchBoards();
-  }, [fetchBoards]);
+    
+    if (user) {
+      webSocketService.connect(user.id);
+    }
+  }, [fetchBoards, user]);
+
+  useEffect(() => {
+    const unsubCreate = webSocketService.on('board-create', (data) => {
+      handleRemoteBoardCreate(data.board);
+    });
+
+    const unsubDelete = webSocketService.on('board-delete', (data) => {
+      handleRemoteBoardDelete(data.boardId);
+    });
+
+    const unsubUpdate = webSocketService.on('board-update', (data) => {
+      handleRemoteBoardUpdate(data.board);
+    });
+
+    return () => {
+      unsubCreate();
+      unsubDelete();
+      unsubUpdate();
+    };
+  }, [handleRemoteBoardCreate, handleRemoteBoardDelete, handleRemoteBoardUpdate]);
 
   const handleLogout = () => {
     logout();
@@ -60,7 +94,7 @@ function Dashboard() {
 
       <main className="dashboard-main">
         <div className="boards-header">
-          <h2>我的看板</h2>
+          <h2>所有看板</h2>
           <button className="btn-primary" onClick={() => setShowCreateModal(true)}>
             + 新建看板
           </button>
@@ -84,6 +118,9 @@ function Dashboard() {
                   {board.description && (
                     <p className="board-description">{board.description}</p>
                   )}
+                  <p className="board-creator">
+                    创建者: {board.creatorName || board.userId}
+                  </p>
                   <p className="board-columns">
                     {board.columns?.length || 3} 个列表
                   </p>

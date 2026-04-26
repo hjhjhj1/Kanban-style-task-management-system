@@ -40,6 +40,9 @@ function Board() {
     handleRemoteTaskCreate,
     handleRemoteTaskDelete,
     handleRemoteColumnUpdate,
+    handleRemoteCommentCreate,
+    handleRemoteCommentUpdate,
+    handleRemoteCommentDelete,
     clearCurrentBoard,
   } = useBoardStore();
 
@@ -92,15 +95,30 @@ function Board() {
         handleRemoteColumnUpdate(data.columns);
       });
 
+      const unsubCommentCreate = webSocketService.on('comment-create', (data) => {
+        handleRemoteCommentCreate(data.comment);
+      });
+
+      const unsubCommentUpdate = webSocketService.on('comment-update', (data) => {
+        handleRemoteCommentUpdate(data.comment);
+      });
+
+      const unsubCommentDelete = webSocketService.on('comment-delete', (data) => {
+        handleRemoteCommentDelete(data.commentId, data.taskId);
+      });
+
       return () => {
         unsubTaskUpdate();
         unsubTaskCreate();
         unsubTaskDelete();
         unsubColumnUpdate();
+        unsubCommentCreate();
+        unsubCommentUpdate();
+        unsubCommentDelete();
         webSocketService.leaveBoard();
       };
     }
-  }, [user, boardId, handleRemoteTaskUpdate, handleRemoteTaskCreate, handleRemoteTaskDelete, handleRemoteColumnUpdate]);
+  }, [user, boardId, handleRemoteTaskUpdate, handleRemoteTaskCreate, handleRemoteTaskDelete, handleRemoteColumnUpdate, handleRemoteCommentCreate, handleRemoteCommentUpdate, handleRemoteCommentDelete]);
 
   const getTasksByColumn = useCallback((columnId) => {
     return tasks

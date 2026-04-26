@@ -18,10 +18,6 @@ router.get('/board/:boardId', (req, res) => {
       return res.status(404).json({ error: '看板不存在' });
     }
 
-    if (board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权访问此看板' });
-    }
-
     const tasks = getTasksByBoard(req.params.boardId);
     res.json(tasks);
   } catch (error) {
@@ -35,11 +31,6 @@ router.get('/:id', (req, res) => {
     const task = findTaskById(req.params.id);
     if (!task) {
       return res.status(404).json({ error: '任务不存在' });
-    }
-
-    const board = findBoardById(task.boardId);
-    if (!board || board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权访问此任务' });
     }
 
     res.json(task);
@@ -62,10 +53,6 @@ router.post('/', (req, res) => {
       return res.status(404).json({ error: '看板不存在' });
     }
 
-    if (board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权在此看板创建任务' });
-    }
-
     const newTask = {
       id: uuidv4(),
       boardId,
@@ -75,6 +62,8 @@ router.post('/', (req, res) => {
       tags: tags || [],
       dueDate: dueDate || null,
       order: order !== undefined ? order : 0,
+      createdBy: req.user.id,
+      createdByName: req.user.username,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -94,13 +83,10 @@ router.put('/:id', (req, res) => {
       return res.status(404).json({ error: '任务不存在' });
     }
 
-    const board = findBoardById(task.boardId);
-    if (!board || board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权修改此任务' });
-    }
-
     const { title, description, tags, dueDate, columnId, order } = req.body;
     const updates = {
+      updatedBy: req.user.id,
+      updatedByName: req.user.username,
       updatedAt: new Date().toISOString()
     };
 
@@ -124,11 +110,6 @@ router.delete('/:id', (req, res) => {
     const task = findTaskById(req.params.id);
     if (!task) {
       return res.status(404).json({ error: '任务不存在' });
-    }
-
-    const board = findBoardById(task.boardId);
-    if (!board || board.userId !== req.user.id) {
-      return res.status(403).json({ error: '无权删除此任务' });
     }
 
     const deleted = deleteTask(req.params.id);
